@@ -1,0 +1,18 @@
+/build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+local.properties
+.gradle/
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+
+# Published APK only (do not track local builds).
+!/downloads/Fietsweer-1.6.apk
