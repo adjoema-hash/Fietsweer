@@ -1,1 +1,2 @@
 d06644f609ef4ce2e3dfe812906f2d941ffa7621fc647606442ad763ac9d27cf  Fietsweer-1.6.apk
+3618c8c8704d2d2b4bcfca2bc58749ca3aed12add0cc2fba47276f6f3fc3514a  Fietsweer-1.7.apk

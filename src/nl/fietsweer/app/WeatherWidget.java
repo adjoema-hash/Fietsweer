@@ -9,6 +9,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class WeatherWidget extends AppWidgetProvider{
  static final String REFRESH="nl.fietsweer.app.REFRESH",PINNED="nl.fietsweer.app.PINNED";
@@ -26,7 +27,10 @@ public class WeatherWidget extends AppWidgetProvider{
   Forecast f=new Forecast();f.location="Fietsweer";f.updated=System.currentTimeMillis();
   int[] grade={1,0,1,2,3,2,1},wind={3,6,3,2,1,2,3},hi={11,12,10,13,16,14,12};
   double[] rain={1.2,3.8,.4,0,0,0,.7},sun={0,0,1,.4,5,0,1};
-  for(int i=0;i<7;i++){Forecast.Day d=new Forecast.Day();d.date=LocalDate.now().plusDays(i).toString();d.grade=grade[i];d.bft=wind[i];d.dir=225-i*25;d.min=hi[i]-4;d.max=hi[i];d.rain=rain[i];d.sun=sun[i];d.rainCode=rain[i]>0;f.days.add(d);}
+  for(int i=0;i<7;i++){Forecast.Day d=new Forecast.Day();d.date=LocalDate.now().plusDays(i).toString();d.grade=grade[i];d.bft=wind[i];d.dir=225-i*25;d.min=hi[i]-4;d.max=hi[i];d.rain=rain[i];d.sun=sun[i];d.rainCode=rain[i]>0;
+   LocalDateTime start=LocalDate.parse(d.date).atTime(8,0);d.rideNow=start;
+   for(int h=0;h<9;h++){boolean dry=grade[i]>=2||(i==0&&h>=3&&h<7)||(i==2&&h>=4&&h<7)||(i==6&&h>=2&&h<6);d.hours.add(new RideWindow.Hour(start.plusHours(h),start.plusHours(h+1),dry,wind[i],grade[i]==3?.65:0));}
+   d.ride=RideWindow.choose(d.hours,start,3,3);f.days.add(d);}
   return f;
  }
  static RemoteViews base(Context c){
@@ -54,10 +58,10 @@ public class WeatherWidget extends AppWidgetProvider{
   if(Build.VERSION.SDK_INT<35)return;
   // A generated preview is sample data and is independent of location permission.
   try{
-   if(Prefs.p(c).getInt("previewVersion",0)==5)return;
+   if(Prefs.p(c).getInt("previewVersion",0)==7)return;
    AppWidgetManager mgr=AppWidgetManager.getInstance(c);
    if(mgr.setWidgetPreview(provider(c),AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,preview(c,false)))
-    Prefs.p(c).edit().putInt("previewVersion",5).apply();
+    Prefs.p(c).edit().putInt("previewVersion",7).apply();
   }catch(Exception e){Log.w(TAG,"Generated preview unavailable; using static fallback.",e);}
  }
  static void requestPin(Context c){

@@ -5,6 +5,7 @@ class Prefs{
  static double heavy(Context c){return p(c).getFloat("heavy",2f);}
  static double sun(Context c){return p(c).getFloat("sun",2f);}
  static int maxWind(Context c){return Math.max(0,Math.min(5,p(c).getInt("maxWind",3)));}
+ static int rideHours(Context c){return Math.max(1,Math.min(8,p(c).getInt("rideHours",3)));}
  static Forecast load(Context c){
   try {SharedPreferences p=p(c);Forecast f=Forecast.parse(new org.json.JSONObject(p.getString("json","")),Double.parseDouble(p.getString("lat","0")),Double.parseDouble(p.getString("lon","0")),p.getString("name","Huidige locatie"));f.updated=p.getLong("updated",0);f.grade(c);return f;}catch(Exception e){return null;}
  }

@@ -3,7 +3,7 @@ from math import sin,cos,pi
 from pathlib import Path
 S=2
 bg="#293C49";ink="#132D3F";white="#F7FBFF";gold="#FFE28B"
-im=Image.new("RGBA",(660,506),bg);d=ImageDraw.Draw(im)
+im=Image.new("RGBA",(660,554),bg);d=ImageDraw.Draw(im)
 font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";bold="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 def r(x,y,w,h,rad,fill,outline=None,width=1):d.rounded_rectangle((x*S,y*S,(x+w)*S,(y+h)*S),rad*S,fill=fill,outline=outline,width=width*S)
 def txt(t,x,y,size,color,heavy=False,anchor="la"):
@@ -49,7 +49,7 @@ for i in range(7):
  gradient(x,y,cw,92,9,upper[g],cols[g]);txt(days[i],x+cw/2,y+5,14,fg,True,"ma");icon(x+cw/2,y+33,icons[i],.8,g)
  txt("↗ "+str(wind[i]),x+cw/2,y+53,14,fg,True,"ma");txt(str(temps[i])+"°",x+cw/2,y+72,14,fg,False,"ma")
  if i==4:r(x,y,cw,92,9,None,gold,2)
-for k,(lab,g,ic,sub,temp) in enumerate([("Beste · vrijdag",3,"sun","↗ 1 Bft ZW · 0,0 mm","12–16°"),("Vandaag",1,"rain","↗ 3 Bft ZW · 1,2 mm","7–11°")]):
- y=162+37*k;fg=white if g==0 else ink;r(12,y,306,34,10,cols[g],gold if g==3 else None);ellipse(30,y+17,13,13,fill=upper[g]);icon(30,y+16,ic,.7,g);txt(lab,49,y+4,13,fg,True);txt(sub,49,y+19,10,fg);txt(temp,307,y+9,14,fg,True,"ra")
-txt("Voorbeeld · geen actuele voorspelling",165,239,10,"#D0DFE9",False,"ma")
+for k,(lab,g,ic,sub,temp,ride) in enumerate([("Beste · vrijdag",3,"sun","↗ 1 Bft ZW · 0,0 mm","12–16°","Droog 8–17 u · 1 Bft"),("Vandaag",1,"rain","↗ 3 Bft ZW · 1,2 mm","7–11°","Droog 11–15 u · 3 Bft")]):
+ y=162+49*k;fg=white if g==0 else ink;r(12,y,306,46,10,cols[g],gold if g==3 else None);ellipse(30,y+22,13,13,fill=upper[g]);icon(30,y+21,ic,.7,g);txt(lab,49,y+4,13,fg,True);txt(sub,49,y+19,10,fg);txt(ride,49,y+32,10,fg,True);txt(temp,307,y+4,14,fg,True,"ra")
+txt("Voorbeeld · geen actuele voorspelling",165,264,10,"#D0DFE9",False,"ma")
 im.save(Path(__file__).resolve().parents[1]/"res/drawable-nodpi/widget_preview_art.png")

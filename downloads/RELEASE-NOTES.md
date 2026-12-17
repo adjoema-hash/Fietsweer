@@ -1,6 +1,9 @@
-# Fietsweer 1.6 — a little adventure in the sky
+# Fietsweer 1.7 — Find your dry ride
 
-- A new matching Scandinavian launcher icon: slate blue, ice-blue pine tree, sunny yellow sun and a white gravel bike with drop bars.
-- All weather features and scoring from version 1.5 remain unchanged, including configurable thresholds and the sunniest-top-day tie-breaker.
+- Each day now shows a forecast dry cycling window, with a daylight timeline, sunshine and peak ordinary wind.
+- Set your preferred minimum ride duration from 1 to 8 hours (default: 3).
+- Dry whole daylight hours within your configured wind limit are preferred; otherwise the longest dry interval is shown with a duration or wind notice.
+- Already-started hours are excluded. Widget detail rows show dry times when space permits.
+- The existing whole-day weather scores, best-day ranking and Scandinavian launcher icon are unchanged.
 
-Android 8 or later; Dutch UI. The signed APK can update a previous release signed with the same key. APK signature and alignment checked. Device testing is limited.
+Android 8 or later; Dutch UI. The signed APK can update a previous release signed with the same key. All 47 scoring and ride-window assertions passed; APK signature and alignment checked. Device testing is limited.

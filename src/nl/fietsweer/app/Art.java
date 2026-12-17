@@ -54,7 +54,8 @@ public class Art{
  }
  static Bitmap iconBitmap(String icon,int px,int grade){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);icon(new Canvas(b),icon,px/2f,px/2f,px/45f,grade);return b;}
  static Bitmap arrowBitmap(int dir,int color,int px){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);arrow(new Canvas(b),px/2f,px/2f,px*.8f,dir,color);return b;}
- static Bitmap bikeBitmap(int px){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);bike(new Canvas(b),px/2f,px/2f,px/48f,WHITE);return b;}
+ static Bitmap bikeBitmap(int px){return bikeBitmap(px,WHITE);}
+ static Bitmap bikeBitmap(int px,int color){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);bike(new Canvas(b),px/2f,px/2f,px/48f,color);return b;}
  static Bitmap badgeBitmap(int w,int h,boolean top){Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);bikeBadge(new Canvas(b),0,0,w,h,top);return b;}
  static Bitmap widget(Forecast f,int width,int height){
   int w=Math.max(240,Math.min(width,520)), h=Math.max(90,Math.min(height,500));float scale=2f;
@@ -81,21 +82,30 @@ public class Art{
   }
   float y=top+tileH+7,available=h-y; Forecast.Day d=f.days.get(best);
   if(available>=25){
-   int rows=Math.min(7,Math.max(1,(int)((available+3)/44)));
-   float rowH=Math.min(54,(available-(rows-1)*3)/rows);
+   int rows=Math.min(7,Math.max(1,(int)((available+3)/50)));
+   float rowH=Math.min(63,(available-(rows-1)*3)/rows);
    int[] idx=new int[rows];idx[0]=best;int j=1;for(int i=0;i<7&&j<rows;i++)if(i!=best)idx[j++]=i;
    for(int k=0;k<rows;k++){
     d=f.days.get(idx[k]);float yy=y+k*(rowH+3);int ink=ink(d.grade);
     box(c,0,yy,w,rowH,10,Forecast.COLOR[d.grade]);float r=Math.min(15,rowH*.32f);
     if(k==0||d.grade==3)outline(c,.8f,yy+.8f,w-1.6f,rowH-1.6f,10,1.4f,d.grade==3?GOLD:SKY);
     c.drawCircle(18,yy+rowH/2,r,p(upper(d.grade)));icon(c,d.icon(),18,yy+rowH/2,r/23,d.grade);
-    float sz=Math.min(15,rowH*.34f),left=38;
-    String label=(k==0?"Beste · ":"")+d.displayName(idx[k]);text(c,label,left,yy+sz+3,sz,ink,true,Paint.Align.LEFT);
-    float bottom=yy+rowH-4,small=Math.min(12,rowH*.31f);
-    if(d.bft>0)arrow(c,left+4,bottom-small*.32f,small*.8f,d.dir,ink);
-    text(c,d.bft+" Bft "+d.dirName()+" · "+d.rainText(),left+12,bottom,small,ink,false,Paint.Align.LEFT);
-    text(c,d.temp(),w-8,yy+rowH/2+sz*.34f,sz,ink,true,Paint.Align.RIGHT);
+    float sz=Math.min(15,Math.max(10,rowH*.31f)),left=38;
+    String label=(k==0?"Beste · ":"")+d.displayName(idx[k]);text(c,label,left,yy+sz+(rowH<32?1:3),sz,ink,true,Paint.Align.LEFT);
+    float bottom=yy+rowH-4,small=Math.min(12,Math.max(9,rowH*.26f));
+    if(d.ride!=null){
+     if(rowH>=46){float middle=bottom-small-3;
+      if(d.bft>0)arrow(c,left+4,middle-small*.32f,small*.8f,d.dir,ink);
+      text(c,d.bft+" Bft "+d.dirName()+" · "+d.rainText(),left+12,middle,small,ink,false,Paint.Align.LEFT);
+     }
+     text(c,d.ride.compact(),left,bottom,small,ink,true,Paint.Align.LEFT);
+    }else{
+     if(d.bft>0)arrow(c,left+4,bottom-small*.32f,small*.8f,d.dir,ink);
+     text(c,d.bft+" Bft "+d.dirName()+" · "+d.rainText(),left+12,bottom,small,ink,false,Paint.Align.LEFT);
+    }
+    text(c,d.temp(),w-8,yy+sz+(rowH<32?1:3),sz,ink,true,Paint.Align.RIGHT);
    }
-  }return b;
+  }else if(available>=13&&d.ride!=null){text(c,d.ride.compact(),w/2f,h-2,10.5f,WHITE,true,Paint.Align.CENTER);}
+  return b;
  }
 }
