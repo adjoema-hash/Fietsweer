@@ -8,7 +8,7 @@
 
 *Widget preview showing illustrative data, not a live forecast.*
 
-[Download Android APK (v1.7.1)](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.7.1.apk) · [Nederlandse documentatie](README.nl.md)
+[Download Android APK (v1.9.1)](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.9.1.apk) · [Nederlandse documentatie](README.nl.md)
 
 ## Why Fietsweer?
 
@@ -16,42 +16,47 @@ Fietsweer is Dutch for “cycling weather”. It helps gravel riders, touring cy
 
 - Seven-day forecast for the rider’s location.
 - Four sky-inspired categories: poor, fair, good and top.
-- A gravel-bike marker identifies the best day.
+- A small route flag identifies the best day.
 - Daytime temperature range, precipitation, wind in Beaufort, wind direction, gusts and sunshine duration.
-- Personal thresholds for wind, rain and sunshine.
-- Daily dry cycling windows with a configurable minimum ride duration (1–8 hours, default 3), including a simple daylight timeline.
+- Independently adjustable wind, hourly rain, sunshine and optional temperature preferences.
+- Best riding time each day, with a simple daylight timeline and no fixed minimum ride duration.
+- A redesigned settings screen, first-launch setup guide and explanations in the menu.
 - A home-screen widget that updates periodically, subject to Android’s background scheduling and network availability.
 - No account, advertisements or API key needed for personal, non-commercial use.
 - Dutch app interface; English and Dutch project documentation.
 
 ## How days are rated
 
-The calculation uses the forecast hours with daylight. The following defaults can be adjusted as indicated:
+Fietsweer rates each complete daylight hour against the enabled wind, hourly precipitation and temperature criteria. The least favourable enabled criterion determines the hour's rating. Sunshine can promote a good day to a top day.
 
 | Rating | Default conditions |
 | --- | --- |
-| Poor | More than 2 mm of precipitation (adjustable) or wind of 6 Bft or higher |
-| Fair | At least 0.1 mm of precipitation, or wind above your preferred limit (default 3 Bft) but below 6 Bft, unless rated poor |
-| Good | Less than 0.1 mm of precipitation and wind at or below your preferred limit |
-| Top | A good day with at least two hours of sunshine (adjustable) |
+| Poor | More than half the complete daylight hours are poor. Default poor hourly limits: wind of 6 Bft or above, or at least 0.6 mm/h of precipitation. |
+| Fair | All other days that are neither poor nor good. |
+| Good | More than half the complete daylight hours are good. Default good hourly limits: wind at or below 3 Bft and precipitation at or below 0.1 mm/h. |
+| Top | A good day with at least two hours of sunshine during good hours (adjustable). |
 
-The best day is chosen from the highest category. Among top days, the sunniest day wins, then lower wind. For other equal categories, the ranking favours less rain, less wind and more sun. Wind strength is calculated from the maximum ordinary forecast wind speed during daylight; gusts are reported separately. The arrow shows the direction the wind blows towards, while the compass abbreviation describes where it comes from.
+The limits are personal. Wind, rain, sunshine and temperature can be switched on or off individually; temperature is off by default. When sunshine is switched off, no separate top days are designated. Freezing precipitation, snowfall, thunderstorm codes and 8+ Bft are excluded regardless of preferences. Weather warnings remain visible.
+
+The best day is chosen from the highest category. Among top days, more sunshine during good hours wins; otherwise the proportion of good hours is prioritised, followed by enabled weather factors. When no day is good or top, the app offers a light-hearted Watopia message.
+
+Displayed daytime totals, temperature range and wind strength remain visible even if the corresponding preference is disabled. The wind strength is the highest ordinary forecast wind speed during daylight; gusts are reported separately. The arrow shows the direction the wind blows towards, while the compass abbreviation describes where it comes from.
 
 Forecasts are estimates, not safety advice. Check local warnings and changing conditions before riding, especially thunderstorms, ice, extreme temperatures and strong gusts.
 
-## Dry riding windows
+## Best riding time
 
-Each day shows a forecast dry interval and its wind strength and sunshine. Fietsweer uses complete, consecutive daylight hours with zero precipitation and no precipitation or thunderstorm weather code. Open-Meteo's hourly precipitation sum applies to the preceding hour, so the end-time measurement is used for each interval. Past and already-started hours are excluded.
+Each day shows the longest consecutive period of good complete daylight hours, wind strength and sunshine. No fixed minimum ride duration is required. The same personal hourly rain threshold is used for both the day rating and the recommended riding time. A period meeting the rain limit can include light rain; at 0.0 mm/h, only fully dry hours qualify when rain is enabled. Open-Meteo's hourly precipitation sum applies to the preceding hour, so the end-time measurement is used for each interval. Past and already-started hours are excluded from the recommended riding time.
 
-The longest dry interval that meets your minimum ride duration and maximum wind limit is preferred. Equal-length intervals are ordered by more sunshine, less wind, then earlier departure. If no interval meets both preferences, the longest dry interval is shown with a short-duration or above-wind-limit notice. The detailed day cards contain a two-colour hourly timeline (blue for dry, grey for precipitation); widget detail rows display dry hours when space permits. Whole-day weather ratings and best-day selection are unchanged. This is a forecast, not a guarantee of safe or dry conditions.
+The timeline is blue for hours within your rain threshold and grey for hours outside it. With the rain preference disabled, blue represents dry hours only. The legend is under **Uitleg & gegevensbron** in the menu. A good riding time can occur even on a fair or poor day.
 
 ## Install on Android
 
-1. Download [Fietsweer-1.7.1.apk](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.7.1.apk).
+1. Download [Fietsweer-1.9.1.apk](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.9.1.apk).
 2. Open the downloaded APK on Android 8 (API 26) or later. Android may ask whether to allow installation from the app that opened the file. Only install a release you trust.
-3. Open Fietsweer and allow location access; approximate location is sufficient for the forecast.
-4. Tap **Widget toevoegen**, or add Fietsweer from your launcher's widget picker.
-5. Use the settings button to adjust the rating thresholds. Background location permission is optional: without it, the widget uses the last available location.
+3. Open Fietsweer, choose your weather preferences in the first-launch guide and allow location access; approximate location is sufficient for the forecast.
+4. Open the menu and tap **Widget toevoegen**, or add Fietsweer from your launcher's widget picker.
+5. Use **Instellingen** to adjust your criteria and **Locatie-instellingen** for optional background location permission: without it, the widget uses the last available location.
 
 ## Privacy and weather data
 
@@ -75,12 +80,15 @@ Run the standalone scoring tests:
 
 ```bash
 mkdir -p build/test
-javac -d build/test src/nl/fietsweer/app/{Scoring,RideWindow}.java tests/{ScoringTest,RideWindowTest}.java
+javac -d build/test src/nl/fietsweer/app/{Scoring,RideWindow,WeatherRules}.java tests/{ScoringTest,RideWindowTest,WeatherRulesTest}.java
 java -cp build/test nl.fietsweer.app.ScoringTest
 java -cp build/test nl.fietsweer.app.RideWindowTest
+java -cp build/test nl.fietsweer.app.WeatherRulesTest
 ```
 
-Version 1.7.1 retains the existing scoring logic (26 assertions) and adds 21 dry-window assertions, including daylight, precipitation timing, wind, duration, and past-hour handling. APK signing and alignment have been checked. The project has not undergone comprehensive device compatibility testing.
+Version 1.9.1 passed all 105 scoring, riding-time and personal weather-rule assertions. APK signing and alignment have been checked; the signing certificate matches the previous public APK. The project has not undergone comprehensive on-device compatibility testing.
+
+[Release notes](downloads/RELEASE-NOTES.md) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Source archive](downloads/Fietsweer-1.9.1-broncode.zip)
 
 ## License
 

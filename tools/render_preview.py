@@ -38,14 +38,20 @@ def gradient(x,y,w,h,rad,a,b):
   k=yy/max(1,hh-1);td.line((0,yy,ww,yy),fill=tuple(round(i+(j-i)*k) for i,j in zip(a,b))+(255,))
  mask=Image.new("L",(ww,hh));ImageDraw.Draw(mask).rounded_rectangle((0,0,ww-1,hh-1),round(rad*S),fill=255)
  im.paste(tile,(round(x*S),round(y*S)),mask)
-txt("Fietsweer",12,10,19,white,True)
+r(12,6,36,36,8,"#354D5B")
+# Small brand motif: pine, sun, gravel bike and the path.
+d.polygon([(round(x*S),round(y*S)) for x,y in [(22,11),(18,17),(20,17),(17,21),(27,21),(24,17),(26,17)]],fill="#C5E4F2")
+ellipse(38,14,2.5,2.5,fill=gold);bike(30,27,.56,white);ln([(20,36),(29,37),(39,35)],"#C5E4F2",1)
+txt("Fietsweer",54,6,16,white,True);txt("Voorbeeld",54,25,11,"#C5E4F2",False)
 txt("↻",282,12,20,"#C5E4F2",False,"ma");ellipse(310,19,5.5,5.5,outline="#C5E4F2",width=1.5);ln([(304.5,19),(310,29),(315.5,19)],"#C5E4F2",1.5);ellipse(310,19,1.7,1.7,outline="#C5E4F2",width=1)
 cols=["#404B56","#AEC0CD","#C5E4F2","#329BDF"];upper=["#5C6B79","#CFDCE4","#E4F2F9","#75C4F1"]
 grades=[1,0,1,2,3,2,1];wind=[3,6,3,2,1,2,3];temps=[11,12,10,13,16,14,12];icons=["rain","rain","rain","cloud","sun","cloud","partly"];days=["ma","di","wo","do","vr","za","zo"]
 gap=4;cw=(306-6*gap)/7
 for i in range(7):
  x=12+i*(cw+gap);g=grades[i];y=63;fg=white if g==0 else ink
- if i==4:r(x,38,cw,22,10,"#E9F2F7",gold,1);bike(x+cw/2,49,.74,bg)
+ if i==4:
+  cx=x+cw/2;ln([(cx-6,37),(cx-6,59)],gold,2)
+  d.polygon([(round(px*S),round(py*S)) for px,py in [(cx-6,39),(cx,36),(cx+5,39),(cx+10,37),(cx+10,47),(cx+5,49),(cx,46),(cx-6,49)]],fill=gold)
  gradient(x,y,cw,92,9,upper[g],cols[g]);txt(days[i],x+cw/2,y+5,14,fg,True,"ma");icon(x+cw/2,y+33,icons[i],.8,g)
  txt("↗ "+str(wind[i]),x+cw/2,y+53,14,fg,True,"ma");txt(str(temps[i])+"°",x+cw/2,y+72,14,fg,False,"ma")
  if i==4:r(x,y,cw,92,9,None,gold,2)

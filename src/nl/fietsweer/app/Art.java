@@ -25,7 +25,7 @@ public class Art{
  static void icon(Canvas c,String icon,float x,float y,float s,int grade){
   c.save();c.translate(x,y);c.scale(s,s);
   if(icon.equals("sun"))sun(c,0,0,10,grade);
-  else if(icon.equals("partly")){sun(c,7,-6,9,grade);cloud(c,-3,4,.85f,grade);}
+  else if(icon.equals("partly")||icon.equals("sunrain")){sun(c,7,-6,9,grade);cloud(c,-3,4,.85f,grade);if(icon.equals("sunrain"))for(int i=-1;i<=1;i++)line(c,i*8,14,i*8-2,19,2,rainInk(grade));}
   else {cloud(c,0,-3,.95f,grade);
    if(icon.equals("rain"))for(int i=-1;i<=1;i++)line(c,i*9+2,11,i*9,17,2.4f,rainInk(grade));
    if(icon.equals("snow"))for(int i=-1;i<=1;i++){line(c,i*10-3,13,i*10+3,13,1.8f,rainInk(grade));line(c,i*10,10,i*10,16,1.8f,rainInk(grade));}
@@ -46,17 +46,29 @@ public class Art{
   Path frame=new Path();frame.moveTo(-13,4);frame.lineTo(-4,-9);frame.lineTo(4,4);frame.close();frame.moveTo(-4,-9);frame.lineTo(9,-7);frame.lineTo(4,4);frame.moveTo(9,-7);frame.lineTo(13,4);frame.moveTo(9,-7);frame.lineTo(8,-11);frame.lineTo(13,-11);frame.cubicTo(19,-11,19,-4,14,-3);frame.lineTo(12,-3);frame.moveTo(-7,-10);frame.lineTo(-1,-10);
   c.drawPath(frame,p);c.restore();
  }
- static void bikeBadge(Canvas c,float x,float y,float w,float h,boolean top){
-  // Light capsule behind a dark bike: no dark-on-dark, tiny line marker.
-  box(c,x,y,w,h,h/2,SKY);
-  if(top)outline(c,x+.7f,y+.7f,w-1.4f,h-1.4f,h/2,1.2f,GOLD);
-  bike(c,x+w/2,y+h/2+.1f,Math.min(w/47f,h/26f),BG);
+ static void routeFlag(Canvas c,float x,float y,float s,int color){
+  c.save();c.translate(x,y);c.scale(s,s);
+  // A small waving trail flag, without a badge or circle behind it.
+  line(c,-7,-12,-7,12,2.1f,color);
+  Path f=new Path();f.moveTo(-7,-10);f.cubicTo(-1,-14,4,-6,11,-10);f.lineTo(11,1);f.cubicTo(4,5,-1,-3,-7,1);f.close();c.drawPath(f,p(color));
+  c.restore();
+ }
+ static Bitmap preferenceIcon(String name,int px){
+  Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.scale(px/36f,px/36f);
+  Paint a=p(LIME);a.setStyle(Paint.Style.STROKE);a.setStrokeWidth(2.2f);a.setStrokeCap(Paint.Cap.ROUND);a.setStrokeJoin(Paint.Join.ROUND);
+  if(name.equals("wind")){
+   Path path=new Path();path.moveTo(3,10);path.lineTo(24,10);path.cubicTo(32,10,32,1,25,3);path.moveTo(2,17);path.lineTo(29,17);path.cubicTo(37,17,36,26,29,25);path.moveTo(5,24);path.lineTo(20,24);path.cubicTo(26,24,26,32,20,31);c.drawPath(path,a);
+  }else if(name.equals("temp")){
+   Path path=new Path();path.moveTo(14,22);path.lineTo(14,7);path.cubicTo(14,1,22,1,22,7);path.lineTo(22,22);path.cubicTo(31,28,24,36,18,33);path.cubicTo(10,33,7,26,14,22);c.drawPath(path,a);line(c,18,13,18,27,2,LIME);c.drawCircle(18,27,3,p(LIME));
+  }else if(name.equals("sun"))sun(c,18,18,9,3);
+  else icon(c,"rain",18,16,.78f,0);
+  return b;
  }
  static Bitmap iconBitmap(String icon,int px,int grade){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);icon(new Canvas(b),icon,px/2f,px/2f,px/45f,grade);return b;}
  static Bitmap arrowBitmap(int dir,int color,int px){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);arrow(new Canvas(b),px/2f,px/2f,px*.8f,dir,color);return b;}
  static Bitmap bikeBitmap(int px){return bikeBitmap(px,WHITE);}
  static Bitmap bikeBitmap(int px,int color){Bitmap b=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);bike(new Canvas(b),px/2f,px/2f,px/48f,color);return b;}
- static Bitmap badgeBitmap(int w,int h,boolean top){Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);bikeBadge(new Canvas(b),0,0,w,h,top);return b;}
+ static Bitmap flagBitmap(int w,int h,int color){Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);routeFlag(new Canvas(b),w/2f,h/2f,Math.min(w/27f,h/27f),color);return b;}
  static Bitmap widget(Forecast f,int width,int height){
   int w=Math.max(240,Math.min(width,520)), h=Math.max(90,Math.min(height,500));float scale=2f;
   Bitmap b=Bitmap.createBitmap(Math.round(w*scale),Math.round(h*scale),Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.scale(scale,scale);
@@ -66,13 +78,14 @@ public class Art{
   float dateSize=Math.min(16,cw*.37f),dataSize=Math.min(16,cw*.34f);
   for(int i=0;i<7;i++){
    Forecast.Day d=f.days.get(i);float x=i*(cw+gap),cx=x+cw/2;int ink=ink(d.grade);
-   if(i==best)bikeBadge(c,x+1,1,cw-2,23,d.grade==3);
+   if(i==best)routeFlag(c,cx,13,Math.min((cw-2)/27f,.88f),GOLD);
    c.save();Path clip=new Path();clip.addRoundRect(x+1,top,x+cw-1,top+tileH,9,9,Path.Direction.CW);c.clipPath(clip);
    Paint sky=p(Forecast.COLOR[d.grade]);sky.setShader(new LinearGradient(x,top,x,top+tileH,upper(d.grade),Forecast.COLOR[d.grade],Shader.TileMode.CLAMP));
    c.drawRect(x,top,x+cw,top+tileH,sky);
    text(c,d.shortName(),cx,top+dateSize+2,dateSize,ink,true,Paint.Align.CENTER);
    icon(c,d.icon(),cx,top+split*.72f,Math.min(.66f,cw/58f),d.grade);
    if(d.grade==3)spark(c,x+cw-6,top+7,3.3f,GOLD);
+   if(!d.caution().isEmpty())text(c,"!",x+6,top+11,10,ink,true,Paint.Align.CENTER);
    float windY=top+split+(tileH-split)*.42f;
    if(d.bft>0)arrow(c,cx-cw*.17f,windY-dataSize*.26f,dataSize*.78f,d.dir,ink);
    text(c,""+d.bft,cx+cw*.12f,windY,dataSize,ink,true,Paint.Align.CENTER);
