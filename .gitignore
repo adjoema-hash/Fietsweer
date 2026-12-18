@@ -17,3 +17,4 @@ __pycache__/
 # Published APK only (do not track local builds).
 !/downloads/Fietsweer-1.6.apk
 !/downloads/Fietsweer-1.7.apk
+!/downloads/Fietsweer-1.7.1.apk

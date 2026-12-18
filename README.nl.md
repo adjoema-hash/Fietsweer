@@ -1,4 +1,4 @@
-# Fietsweer 1.7
+# Fietsweer 1.7.1
 
 Native Android-app (Android 8 of nieuwer), inclusief startschermwidget. Geen account, advertenties of API-sleutel vereist. Weersgegevens: Open-Meteo (https://open-meteo.com/).
 
@@ -21,7 +21,7 @@ Native Android-app (Android 8 of nieuwer), inclusief startschermwidget. Geen acc
 - Voorspellingen zijn geen garantie; controleer bijzonderheden zoals onweer en windstoten voordat je vertrekt.
 
 ## Droge fietsvensters
-- Onder elke dag staat het verwachte droge fietsvenster. Een kleine tijdstrook toont de hele daglichturen, met het gekozen venster gemarkeerd.
+- Onder elke dag staat het verwachte droge fietsvenster. Een kleine tijdstrook toont de hele daglichturen: alle droge uren blauw, uren met verwachte neerslag grijs. Het aanbevolen venster staat erboven in tekst.
 - Alleen hele, opeenvolgende uren bij daglicht met 0 mm neerslag en zonder regen-, sneeuw- of onweercode tellen mee. Open-Meteo geeft neerslag per voorafgaand uur; daarom gebruiken we de neerslagwaarde op het eindtijdstip van elk uur.
 - De app kiest het langste droge venster binnen je windgrens dat minstens je gewenste ritduur haalt. Bij even lange vensters wint meer zon, daarna minder wind en daarna het vroegste tijdstip. Als geen venster aan beide voorkeuren voldoet, toont hij de langste droge periode en vermeldt of die te kort of te winderig is. Verstreken uren en al begonnen uren worden niet meegenomen.
 - De windkracht bij het venster is de hoogste verwachte gewone windkracht binnen het venster. Een droge periode kan nog steeds koud, glad of winderig zijn. Het is een verwachting, geen garantie.
@@ -49,3 +49,5 @@ Versie 1.5: bij meerdere topdagen wint de zonnigste dag; bij gelijke zonuren de 
 Versie 1.6: nieuw app-icoon in de Scandinavische luchtkleuren, met gravelbike, dennenboom, zon en pad. De weerbeoordeling is ongewijzigd.
 
 Versie 1.7: per dag een droog fietsvenster, een tijdstrook, een instelbare minimale ritduur en droge tijden in de widget.
+
+Versie 1.7.1: vereenvoudigde tijdstrook: blauw = droog, grijs = neerslag.

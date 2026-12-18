@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
    int best=forecast.best();week(best);spacer(content,10);legend();spacer(content,12);
    Forecast.Day b=forecast.days.get(best);LinearLayout banner=row();banner.setBackground(b.grade==3?border(Art.TOP,15,Art.GOLD):bg(0xFF415963,15));banner.setPadding(dp(11),dp(10),dp(11),dp(10));ImageView bike=new ImageView(this);bike.setImageBitmap(Art.badgeBitmap(dp(49),dp(30),b.grade==3));banner.addView(bike,new LinearLayout.LayoutParams(dp(49),dp(30)));LinearLayout bannerText=col();int bannerInk=b.grade==3?INK:WHITE;TextView b1=t("Beste fietsdag: "+b.displayName(best),17,bannerInk,true);bannerText.addView(b1);spacer(bannerText,4);bannerText.addView(t(Forecast.LABEL[b.grade]+" · "+b.sunText()+" zon · "+b.rainText(),13,bannerInk,false));if(b.ride!=null){spacer(bannerText,4);bannerText.addView(t(b.ride.title(),13,bannerInk,true));}LinearLayout.LayoutParams bt=new LinearLayout.LayoutParams(0,-2,1);bt.leftMargin=dp(8);banner.addView(bannerText,bt);banner.setOnClickListener(v->jump(best));content.addView(banner);spacer(content,12);
    for(int i=0;i<forecast.days.size();i++){Forecast.Day d=forecast.days.get(i);detail(i,d,best);spacer(content,8);}
-   TextView info=t("Windrichting = waar de wind vandaan komt. De pijl wijst met de wind mee. Windkracht = hoogste verwachte windsnelheid bij daglicht. Temperatuur, neerslag en zonuren gelden ook voor daglicht. De strook onder elke dag toont de hele daglichturen: het gekozen droge venster is fel, andere droge uren licht en regen grijs. De tijden zijn verwachtingen, geen garantie.",12,Art.MUTED,false);info.setLineSpacing(dp(2),1);content.addView(info);spacer(content,12);
+   TextView info=t("Windrichting = waar de wind vandaan komt. De pijl wijst met de wind mee. Windkracht = hoogste verwachte windsnelheid bij daglicht. Temperatuur, neerslag en zonuren gelden ook voor daglicht. De strook onder elke dag toont de hele daglichturen: blauw = droog, grijs = neerslag. De tijden zijn verwachtingen, geen garantie.",12,Art.MUTED,false);info.setLineSpacing(dp(2),1);content.addView(info);spacer(content,12);
    TextView source=t("Weergegevens: Open-Meteo",12,Art.MUTED,false);source.setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://open-meteo.com/"))));content.addView(source);spacer(content,10);
    LinearLayout actions=row();TextView widget=pill("Widget toevoegen",LIME,()->pinWidget());TextView rules=pill("Instellingen",Art.SKY,()->settings());actions.addView(widget,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);rp.leftMargin=dp(7);actions.addView(rules,rp);content.addView(actions);
   }
@@ -104,10 +104,10 @@ public class MainActivity extends Activity {
    rideText.addView(t(d.ride.title(),15,ink,true));
    String desc=d.ride.details();if(!desc.isEmpty()){spacer(rideText,3);rideText.addView(t(desc,11,ink,false));}
    if(!d.hours.isEmpty()){
-    spacer(rideText,6);LinearLayout strip=row();strip.setContentDescription("Daglichturen; gekozen droog venster: "+d.ride.title());
+    spacer(rideText,6);LinearLayout strip=row();strip.setContentDescription("Daglichturen: blauw betekent droog, grijs neerslag. Aanbevolen venster: "+d.ride.title());
     for(RideWindow.Hour hour:d.hours){
-     boolean past=hour.start.isBefore(d.rideNow),chosen=d.ride.block!=null&&d.ride.block.contains(hour);
-     int color=past?0x5571808C:chosen?(d.grade==0||d.grade==3?Art.GOLD:0xFF216B99):hour.dry?(d.grade==3?0xFFB5E4F6:Art.SKY):0xFF718594;
+     // One meaning per colour throughout the entire daylight timeline.
+     int color=hour.dry?(d.grade==0?0xFF66BEEB:0xFF216B99):0xFF718594;
      View seg=new View(this);seg.setBackground(bg(color,2));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(7),1);sp.rightMargin=dp(2);strip.addView(seg,sp);
     }
     rideText.addView(strip,new LinearLayout.LayoutParams(-1,dp(7)));spacer(rideText,3);LinearLayout times=row();

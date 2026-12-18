@@ -8,7 +8,7 @@
 
 *Widget preview showing illustrative data, not a live forecast.*
 
-[Download Android APK (v1.7)](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.7.apk) · [Nederlandse documentatie](README.nl.md)
+[Download Android APK (v1.7.1)](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.7.1.apk) · [Nederlandse documentatie](README.nl.md)
 
 ## Why Fietsweer?
 
@@ -43,11 +43,11 @@ Forecasts are estimates, not safety advice. Check local warnings and changing co
 
 Each day shows a forecast dry interval and its wind strength and sunshine. Fietsweer uses complete, consecutive daylight hours with zero precipitation and no precipitation or thunderstorm weather code. Open-Meteo's hourly precipitation sum applies to the preceding hour, so the end-time measurement is used for each interval. Past and already-started hours are excluded.
 
-The longest dry interval that meets your minimum ride duration and maximum wind limit is preferred. Equal-length intervals are ordered by more sunshine, less wind, then earlier departure. If no interval meets both preferences, the longest dry interval is shown with a short-duration or above-wind-limit notice. The detailed day cards contain a timeline; widget detail rows display dry hours when space permits. Whole-day weather ratings and best-day selection are unchanged. This is a forecast, not a guarantee of safe or dry conditions.
+The longest dry interval that meets your minimum ride duration and maximum wind limit is preferred. Equal-length intervals are ordered by more sunshine, less wind, then earlier departure. If no interval meets both preferences, the longest dry interval is shown with a short-duration or above-wind-limit notice. The detailed day cards contain a two-colour hourly timeline (blue for dry, grey for precipitation); widget detail rows display dry hours when space permits. Whole-day weather ratings and best-day selection are unchanged. This is a forecast, not a guarantee of safe or dry conditions.
 
 ## Install on Android
 
-1. Download [Fietsweer-1.7.apk](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.7.apk).
+1. Download [Fietsweer-1.7.1.apk](https://github.com/adjoema-hash/Fietsweer/raw/refs/heads/main/downloads/Fietsweer-1.7.1.apk).
 2. Open the downloaded APK on Android 8 (API 26) or later. Android may ask whether to allow installation from the app that opened the file. Only install a release you trust.
 3. Open Fietsweer and allow location access; approximate location is sufficient for the forecast.
 4. Tap **Widget toevoegen**, or add Fietsweer from your launcher's widget picker.
@@ -80,7 +80,7 @@ java -cp build/test nl.fietsweer.app.ScoringTest
 java -cp build/test nl.fietsweer.app.RideWindowTest
 ```
 
-Version 1.7 retains the existing scoring logic (26 assertions) and adds 21 dry-window assertions, including daylight, precipitation timing, wind, duration, and past-hour handling. APK signing and alignment have been checked. The project has not undergone comprehensive device compatibility testing.
+Version 1.7.1 retains the existing scoring logic (26 assertions) and adds 21 dry-window assertions, including daylight, precipitation timing, wind, duration, and past-hour handling. APK signing and alignment have been checked. The project has not undergone comprehensive device compatibility testing.
 
 ## License
 
