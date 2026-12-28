@@ -53,7 +53,7 @@ public class RideWindowTest {
   check(c.title().startsWith("Beste fietstijd: ")&&c.details().contains("0,2 mm"),"don't label light rain as dry");
   check(RideWindow.choose(Arrays.asList(a,b),BASE,3,0).block==null,"strict mode recalculates existing hours");
   c=RideWindow.choose(Arrays.asList(hour(0,true,2,0),hour(1,true,2,0)),BASE,3,.1);
-  check(c.title().startsWith("Droog"),"fully dry interval still labelled dry");
+  check(c.title().startsWith("Beste fietstijd")&&c.details().contains("droog"),"consistent title, clearly dry details");
   c=RideWindow.choose(Arrays.asList(new RideWindow.Hour(BASE,BASE.plusHours(1),.1,51,2,1),hour(1,false,2,0),hour(2,true,2,0)),BASE,3,.1);
   check(c.block.start.equals(BASE.plusHours(2)),"prefer drier equal-length interval");
   c=choose(3,hour(0,true,5,0),hour(1,true,2,0),hour(2,true,5,0),hour(3,true,5,0));

@@ -49,13 +49,13 @@ grades=[1,0,1,2,3,2,1];wind=[3,6,3,2,1,2,3];temps=[11,12,10,13,16,14,12];icons=[
 gap=4;cw=(306-6*gap)/7
 for i in range(7):
  x=12+i*(cw+gap);g=grades[i];y=63;fg=white if g==0 else ink
- if i==4:
+ if g>=2:
   cx=x+cw/2;ln([(cx-6,37),(cx-6,59)],gold,2)
   d.polygon([(round(px*S),round(py*S)) for px,py in [(cx-6,39),(cx,36),(cx+5,39),(cx+10,37),(cx+10,47),(cx+5,49),(cx,46),(cx-6,49)]],fill=gold)
  gradient(x,y,cw,92,9,upper[g],cols[g]);txt(days[i],x+cw/2,y+5,14,fg,True,"ma");icon(x+cw/2,y+33,icons[i],.8,g)
  txt("↗ "+str(wind[i]),x+cw/2,y+53,14,fg,True,"ma");txt(str(temps[i])+"°",x+cw/2,y+72,14,fg,False,"ma")
- if i==4:r(x,y,cw,92,9,None,gold,2)
-for k,(lab,g,ic,sub,temp,ride) in enumerate([("Beste · vrijdag",3,"sun","↗ 1 Bft ZW · 0,0 mm","12–16°","Droog 8–17 u · 1 Bft"),("Vandaag",1,"rain","↗ 3 Bft ZW · 1,2 mm","7–11°","Droog 11–15 u · 3 Bft")]):
+ if g>=2:r(x,y,cw,92,9,None,gold,2)
+for k,(lab,g,ic,sub,temp,ride) in enumerate([("Fietsdag · vrijdag",3,"sun","↗ 1 Bft ZW · 0,0 mm","12–16°","Droog 8–17 u · 9 u droog"),("Vandaag",1,"rain","↗ 3 Bft ZW · 1,2 mm","7–11°","Droog 11–15 u · 4 u droog")]):
  y=162+49*k;fg=white if g==0 else ink;r(12,y,306,46,10,cols[g],gold if g==3 else None);ellipse(30,y+22,13,13,fill=upper[g]);icon(30,y+21,ic,.7,g);txt(lab,49,y+4,13,fg,True);txt(sub,49,y+19,10,fg);txt(ride,49,y+32,10,fg,True);txt(temp,307,y+4,14,fg,True,"ra")
 txt("Voorbeeld · geen actuele voorspelling",165,264,10,"#D0DFE9",False,"ma")
 im.save(Path(__file__).resolve().parents[1]/"res/drawable-nodpi/widget_preview_art.png")

@@ -29,10 +29,10 @@ public final class RideWindow {
  static final class Block {
   final LocalDateTime start,end;
   final int hours,wind;
-  final double sun,rain;
+  final double sun,rain,maxRain;
   final boolean strictlyDry;
-  Block(LocalDateTime start,LocalDateTime end,int hours,int wind,double sun,double rain,boolean strictlyDry){
-   this.start=start;this.end=end;this.hours=hours;this.wind=wind;this.sun=sun;this.rain=rain;this.strictlyDry=strictlyDry;
+  Block(LocalDateTime start,LocalDateTime end,int hours,int wind,double sun,double rain,double maxRain,boolean strictlyDry){
+   this.start=start;this.end=end;this.hours=hours;this.wind=wind;this.sun=sun;this.rain=rain;this.maxRain=maxRain;this.strictlyDry=strictlyDry;
   }
   String range(){return start.format(CLOCK)+"–"+end.format(CLOCK);}
   boolean contains(Hour h){return !h.start.isBefore(start)&&!h.end.isAfter(end);}
@@ -47,19 +47,21 @@ public final class RideWindow {
   boolean suitable(){return personalSuitable;}
   String title(){
    if(block==null)return remaining==0?"Geen daglichtuur over":rules!=null?"Geen passend fietsuur verwacht":rainLimit==0?"Geen droog uur verwacht":"Geen passend fietsuur verwacht";
-   return (block.strictlyDry?"Droog ":"Beste fietstijd: ")+block.range()+" · "+block.hours+" u";
+   return "Beste fietstijd: "+block.range()+" · "+block.hours+" u";
   }
   String details(){
    if(block==null)return "";
    String s=block.wind+" Bft · "+String.format(Locale.forLanguageTag("nl-NL"),"%.1f u zon",block.sun);
-   if(!block.strictlyDry)s+=" · "+String.format(Locale.forLanguageTag("nl-NL"),"%.1f mm",block.rain);
+   if(block.strictlyDry)s+=" · droog";
+   else s+=" · "+String.format(Locale.forLanguageTag("nl-NL"),"%.1f mm totaal · max %.1f mm/u",block.rain,block.maxRain);
    if(rules!=null&&!personalSuitable)s+=" · buiten jouw voorkeur";
    else if(block.wind>maxWind)s+=" · boven windgrens";
    return s;
   }
+  static int timelineState(Hour h,LocalDateTime now,WeatherRules r){return h.start.isBefore(now)?-1:r.hour(h)==2?1:0;}
   String compact(){
    if(block==null)return remaining==0?"Geen daglichtuur over":rules!=null?"Geen passend fietsuur":rainLimit==0?"Geen droog uur":"Geen passend fietsuur";
-   return (block.strictlyDry?"Droog ":"Beste tijd ")+block.start.getHour()+"–"+block.end.getHour()+" u · "+block.wind+" Bft"+(!suitable()?" !":"");
+   return "Beste tijd "+block.start.getHour()+"–"+block.end.getHour()+" u · "+block.wind+" Bft"+(!suitable()?" !":"");
   }
  }
  static boolean dry(double precipitation,int code){
@@ -95,8 +97,8 @@ public final class RideWindow {
   Block best=null,run=null;
   for(Hour h:hours){
    if(h.start.isBefore(now)||!h.acceptable(rainLimit)||h.wind>windLimit){run=null;continue;}
-   if(run==null||!run.end.equals(h.start))run=new Block(h.start,h.end,1,h.wind,h.sun,h.precipitation,h.dry);
-   else run=new Block(run.start,h.end,run.hours+1,Math.max(run.wind,h.wind),run.sun+h.sun,run.rain+h.precipitation,run.strictlyDry&&h.dry);
+   if(run==null||!run.end.equals(h.start))run=new Block(h.start,h.end,1,h.wind,h.sun,h.precipitation,h.precipitation,h.dry);
+   else run=new Block(run.start,h.end,run.hours+1,Math.max(run.wind,h.wind),run.sun+h.sun,run.rain+h.precipitation,Math.max(run.maxRain,h.precipitation),run.strictlyDry&&h.dry);
    if(better(run,best))best=run;
   }
   return best;
@@ -124,8 +126,8 @@ public final class RideWindow {
    if(h.start.isBefore(now))continue;
    remaining++;
    if(r.hour(h)!=2){run=null;continue;}
-   if(run==null||!run.end.equals(h.start))run=new Block(h.start,h.end,1,h.wind,h.sun,h.precipitation,h.dry);
-   else run=new Block(run.start,h.end,run.hours+1,Math.max(run.wind,h.wind),run.sun+h.sun,run.rain+h.precipitation,run.strictlyDry&&h.dry);
+   if(run==null||!run.end.equals(h.start))run=new Block(h.start,h.end,1,h.wind,h.sun,h.precipitation,h.precipitation,h.dry);
+   else run=new Block(run.start,h.end,run.hours+1,Math.max(run.wind,h.wind),run.sun+h.sun,run.rain+h.precipitation,Math.max(run.maxRain,h.precipitation),run.strictlyDry&&h.dry);
    if(personalBetter(run,best,r))best=run;
   }
   // With the shared hourly rules, only genuinely matching periods are labelled as a bicycle window.

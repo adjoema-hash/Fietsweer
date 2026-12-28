@@ -1,3 +1,18 @@
+# Fietsweer 1.9.3 — Dry weather first (28 December 2026)
+
+- One daylight timeline: blue for strictly dry hours, grey for precipitation.
+- Every completely dry day with dry hours remaining is flagged; sunshine makes a dry day a top day.
+- The weekly summary ranks by remaining dry hours, longest dry period, then sunshine.
+- Wind, direction, temperature and gusts remain visible, without filtering dry hours. Weather warnings remain visible.
+- Optional rain tolerance displays an additional longer period; it does not change dry-hour counts or day colours.
+- Updated widget, onboarding, help and documentation. No fixed minimum ride duration.
+
+Android 8 or later; Dutch UI. 128 assertions passed (105 legacy and 23 new dry-weather assertions). APK signature and alignment verified against the prior public signing certificate. Visual testing on Android remains limited.
+
+[APK](Fietsweer-1.9.3.apk) · [Source archive](Fietsweer-1.9.3-broncode.zip) · [SHA-256 checksums](SHA256SUMS.txt)
+
+---
+
 # Fietsweer 1.9.1 — Your personal cycling weather (18 December 2026)
 
 Changes since public version 1.7.1:

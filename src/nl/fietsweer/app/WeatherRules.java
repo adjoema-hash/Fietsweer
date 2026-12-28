@@ -4,11 +4,12 @@ import java.util.List;
 
 /** Shared, independently switchable hourly criteria for all views. */
 final class WeatherRules {
+ boolean allowDrizzle=false;
  boolean wind=true,rain=true,sun=true,temp=false;
  int windGood=3,windBad=6,rainGood=1,rainBad=6,sunHalf=4;
  int tempLow=10,tempHigh=25,tempBadLow=0,tempBadHigh=32;
  static final int MAX_RAIN=200;
- static final String NO_GOOD="Met deze instellingen zit er de komende week geen ideale fietsdag in. Gelukkig is het in Watopia altijd fietsweer.";
+ static final String NO_GOOD="De komende week zijn er geen droge fietsuren meer. Gelukkig is het in Watopia altijd fietsweer.";
  static final class DayScore {
   final int grade,good,bad,total;
   final double goodSun;
@@ -26,6 +27,23 @@ final class WeatherRules {
    severity=Math.min(severity,h.minTemp<tempBadLow||h.maxTemp>tempBadHigh?0:h.minTemp>=tempLow&&h.maxTemp<=tempHigh?2:1);
   }
   return severity;
+ }
+ // The same limits that determine a good hour also explain why it fails.
+ String failure(RideWindow.Hour h){
+  if(hazardous(h.code))return "ijzel, sneeuw of onweer";
+  if(h.wind>=8)return "zeer harde wind";
+  if(!Double.isFinite(h.precipitation)||h.precipitation<0)return "ontbrekende neerslaggegevens";
+  java.util.ArrayList<String> reasons=new java.util.ArrayList<>();
+  if(wind&&h.wind>windGood)reasons.add("wind boven jouw grens");
+  if(rain&&!h.acceptable(rainGood/10.0))reasons.add("neerslag boven jouw grens");
+  if(temp&&(!Double.isFinite(h.minTemp)||!Double.isFinite(h.maxTemp)||h.minTemp<tempLow||h.maxTemp>tempHigh))reasons.add("temperatuur buiten jouw bereik");
+  return String.join(" en ",reasons);
+ }
+ String noMatchReason(List<RideWindow.Hour> hours,java.time.LocalDateTime now){
+  java.util.LinkedHashSet<String> reasons=new java.util.LinkedHashSet<>();
+  for(RideWindow.Hour h:hours)if(!h.start.isBefore(now)&&hour(h)!=2)reasons.add(failure(h));
+  if(reasons.isEmpty())return "";
+  return String.join(" · ",reasons);
  }
  boolean rainFits(RideWindow.Hour h){return !hazardous(h.code)&&(!rain||h.acceptable(rainGood/10.0));}
  DayScore evaluate(List<RideWindow.Hour> hours){

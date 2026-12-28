@@ -30,7 +30,14 @@ public class MainActivity extends Activity {
   }
   askLocationOnce();
  }
- @Override public void onResume(){super.onResume();WeatherWidget.updateAll(this);if(wizardOpen)return;if(WeatherEngine.foregroundPerm(this)){if(!loading&&( !started||forecast==null||!Prefs.fresh(forecast)||System.currentTimeMillis()-lastRefresh>120000)){started=true;refresh();}}}
+ final Handler clock=new Handler(Looper.getMainLooper());
+ final Runnable tick=new Runnable(){public void run(){if(!wizardOpen&&!loading&&forecast!=null&&forecast.days.size()>0){
+  java.time.LocalDateTime now=java.time.LocalDateTime.now(forecast.timezone);
+  java.time.LocalDateTime last=forecast.days.get(0).rideNow;
+  if(last!=null){for(Forecast.Day d:forecast.days){boolean changed=false;for(RideWindow.Hour h:d.hours)if(h.start.isBefore(last)!=h.start.isBefore(now)){changed=true;break;}if(changed){show();break;}}}
+ }clock.postDelayed(this,60000-System.currentTimeMillis()%60000);}};
+ @Override public void onPause(){clock.removeCallbacks(tick);super.onPause();}
+ @Override public void onResume(){super.onResume();clock.removeCallbacks(tick);clock.postDelayed(tick,60000-System.currentTimeMillis()%60000);WeatherWidget.updateAll(this);if(wizardOpen)return;if(!loading&&forecast!=null)show();if(WeatherEngine.foregroundPerm(this)){if(!loading&&( !started||forecast==null||!Prefs.fresh(forecast)||System.currentTimeMillis()-lastRefresh>120000)){started=true;refresh();}}}
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);if(WeatherEngine.foregroundPerm(this))refresh();}
  void askLocationOnce(){
   if(!WeatherEngine.foregroundPerm(this)&&!Prefs.p(this).getBoolean("asked",false)){
@@ -80,7 +87,7 @@ public class MainActivity extends Activity {
    String err=Prefs.error(this);if(!err.isEmpty()){spacer(content,12);content.addView(t(err,14,WHITE,false));}
   }else{
    int best=forecast.best();week(best);spacer(content,12);
-   Forecast.Day b=forecast.days.get(best);LinearLayout banner=row();banner.setBackground(b.grade==3?border(Art.TOP,15,Art.GOLD):bg(0xFF415963,15));banner.setPadding(dp(11),dp(10),dp(11),dp(10));ImageView flag=new ImageView(this);flag.setImageBitmap(Art.flagBitmap(dp(40),dp(38),b.grade==3?INK:Art.GOLD));flag.setContentDescription("Beste fietsdag");banner.addView(flag,new LinearLayout.LayoutParams(dp(40),dp(38)));LinearLayout bannerText=col();int bannerInk=b.grade==3?INK:WHITE;TextView b1=t((forecast.noGood()?"Beste optie: ":"Beste fietsdag: ")+b.displayName(best),17,bannerInk,true);bannerText.addView(b1);spacer(bannerText,4);bannerText.addView(t(Forecast.LABEL[b.grade]+" · "+b.sunText()+" zon · "+b.rainText(),13,bannerInk,false));if(b.ride!=null){spacer(bannerText,4);bannerText.addView(t(b.ride.title(),13,bannerInk,true));}LinearLayout.LayoutParams bt=new LinearLayout.LayoutParams(0,-2,1);bt.leftMargin=dp(8);banner.addView(bannerText,bt);banner.setOnClickListener(v->jump(best));content.addView(banner);spacer(content,12);
+   if(best>=0){Forecast.Day b=forecast.days.get(best);LinearLayout banner=row();banner.setBackground(b.grade==3?border(Art.TOP,15,Art.GOLD):bg(0xFF415963,15));banner.setPadding(dp(11),dp(10),dp(11),dp(10));ImageView flag=new ImageView(this);flag.setImageBitmap(Art.flagBitmap(dp(40),dp(38),b.grade==3?INK:Art.GOLD));flag.setContentDescription("Meeste droge uren");banner.addView(flag,new LinearLayout.LayoutParams(dp(40),dp(38)));LinearLayout bannerText=col();int bannerInk=b.grade==3?INK:WHITE;TextView b1=t("Meeste droge uren: "+b.displayName(best),17,bannerInk,true);bannerText.addView(b1);spacer(bannerText,4);bannerText.addView(t((forecast.flaggedCount()>0?forecast.flaggedCount()+" fietsdagen · ":"")+b.dryness.dryRemaining+" u droog · "+b.sunText()+" zon",13,bannerInk,false));if(b.dryness!=null){spacer(bannerText,4);bannerText.addView(t(b.dryness.title(),13,bannerInk,true));}if(!b.caution().isEmpty()){spacer(bannerText,4);bannerText.addView(t("⚠ "+b.caution(),12,bannerInk,true));}LinearLayout.LayoutParams bt=new LinearLayout.LayoutParams(0,-2,1);bt.leftMargin=dp(8);banner.addView(bannerText,bt);banner.setOnClickListener(v->jump(best));content.addView(banner);spacer(content,12);}
    if(forecast.noGood()){TextView note=t(WeatherRules.NO_GOOD,14,WHITE,false);note.setPadding(dp(13),dp(13),dp(13),dp(13));note.setBackground(bg(0xFF415963,13));content.addView(note,new LinearLayout.LayoutParams(-1,-2));spacer(content,12);}
    for(int i=0;i<forecast.days.size();i++){Forecast.Day d=forecast.days.get(i);detail(i,d,best);spacer(content,8);}
 
@@ -89,19 +96,19 @@ public class MainActivity extends Activity {
  }
  void week(int best){
   LinearLayout week=row();week.setGravity(Gravity.TOP);for(int i=0;i<forecast.days.size();i++){
-   final int index=i; Forecast.Day d=forecast.days.get(i);int ink=Art.ink(d.grade);boolean edged=i==best||d.grade==3;
+   final int index=i; Forecast.Day d=forecast.days.get(i);int ink=Art.ink(d.grade);boolean flagged=d.dryness.flagged();boolean edged=flagged||d.grade==3;
    LinearLayout cell=col();cell.setGravity(Gravity.CENTER_HORIZONTAL);
-   ImageView mark=new ImageView(this);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);if(i==best)mark.setImageBitmap(Art.flagBitmap(dp(39),dp(29),Art.GOLD));
+   ImageView mark=new ImageView(this);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);if(flagged)mark.setImageBitmap(Art.flagBitmap(dp(39),dp(29),Art.GOLD));
    cell.addView(mark,new LinearLayout.LayoutParams(-1,dp(30)));spacer(cell,2);
    LinearLayout tile=col();tile.setGravity(Gravity.CENTER_HORIZONTAL);
    int edge=d.grade==3?Art.GOLD:WHITE;
-   GradientDrawable sky=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Art.upper(d.grade),Forecast.COLOR[d.grade]});sky.setCornerRadius(dp(13));if(edged)sky.setStroke(dp(i==best?2:1),edge);tile.setBackground(sky);tile.setPadding(dp(1.6f),dp(1.6f),dp(1.6f),dp(1.6f));tile.setClipToOutline(true);
+   GradientDrawable sky=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Art.upper(d.grade),Forecast.COLOR[d.grade]});sky.setCornerRadius(dp(13));if(edged)sky.setStroke(dp(flagged?2:1),edge);tile.setBackground(sky);tile.setPadding(dp(1.6f),dp(1.6f),dp(1.6f),dp(1.6f));tile.setClipToOutline(true);
    LinearLayout upper=col();upper.setGravity(Gravity.CENTER_HORIZONTAL);upper.setBackgroundColor(0x00000000);upper.setPadding(0,dp(6),0,dp(4));TextView shortName=t(d.shortName()+(!d.caution().isEmpty()?" !":""),15,ink,true);upper.addView(shortName);
    upper.addView(weatherIcon(d,30),new LinearLayout.LayoutParams(dp(30),dp(30)));tile.addView(upper,new LinearLayout.LayoutParams(-1,-2));
    LinearLayout lower=col();lower.setGravity(Gravity.CENTER_HORIZONTAL);lower.setPadding(0,dp(6),0,dp(7));lower.setBackgroundColor(0x00000000);LinearLayout wind=row();wind.setGravity(Gravity.CENTER);
    if(d.bft>0){ImageView a=new ImageView(this);a.setImageBitmap(Art.arrowBitmap(d.dir,ink,dp(14)));wind.addView(a,new LinearLayout.LayoutParams(dp(14),dp(14)));}
-   wind.addView(t(""+d.bft,17,ink,true));lower.addView(wind);spacer(lower,3);lower.addView(t(Math.round(d.max)+"°",15,ink,false));tile.addView(lower,new LinearLayout.LayoutParams(-1,-2));cell.addView(tile,new LinearLayout.LayoutParams(-1,-2));
-   cell.setContentDescription((i==best?"Beste fietsdag, ":"")+d.displayName(i)+", "+Forecast.LABEL[d.grade]+", "+d.bft+" Beaufort "+d.dirName()+", "+d.temp()+", "+d.rainText());cell.setFocusable(true);cell.setOnClickListener(v->jump(index));
+   wind.addView(t(""+d.bft,17,ink,true));lower.addView(wind);spacer(lower,3);lower.addView(t(Double.isFinite(d.max)?Math.round(d.max)+"°":"—",15,ink,false));tile.addView(lower,new LinearLayout.LayoutParams(-1,-2));spacer(lower,3);lower.addView(t(d.dryness.dryRemaining+" u",11,ink,true));cell.addView(tile,new LinearLayout.LayoutParams(-1,-2));
+   cell.setContentDescription((flagged?"Fietsdag, ":"")+d.displayName(i)+", "+Forecast.LABEL[d.grade]+", "+d.bft+" Beaufort "+d.dirName()+", "+d.temp()+", "+d.rainText()+", "+d.dryness.count());cell.setFocusable(true);cell.setOnClickListener(v->jump(index));
    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);if(i>0)p.leftMargin=dp(4);week.addView(cell,p);
   }content.addView(week,new LinearLayout.LayoutParams(-1,-2));
  }
@@ -111,28 +118,38 @@ public class MainActivity extends Activity {
   LinearLayout iconWrap=col();iconWrap.setGravity(Gravity.CENTER);iconWrap.setBackground(bg(Art.upper(d.grade),25));iconWrap.addView(weatherIcon(d,38),new LinearLayout.LayoutParams(dp(38),dp(38)));card.addView(iconWrap,new LinearLayout.LayoutParams(dp(44),dp(44)));
   LinearLayout text=col();LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(10);card.addView(text,tp);
   TextView day=t(d.displayName(i),19,ink,true);text.addView(day);spacer(text,5);
-  LinearLayout w=row();if(d.bft>0){ImageView a=new ImageView(this);a.setImageBitmap(Art.arrowBitmap(d.dir,ink,dp(15)));w.addView(a,new LinearLayout.LayoutParams(dp(15),dp(15)));}w.addView(t(d.bft+" Bft "+d.dirName()+" · "+d.rainText(),14,ink,false));text.addView(w);spacer(text,5);text.addView(t(d.sunText()+" zon · vlagen "+Math.round(d.gust)+" km/u",11,ink,false));
+  LinearLayout w=row();if(d.bft>0){ImageView a=new ImageView(this);a.setImageBitmap(Art.arrowBitmap(d.dir,ink,dp(15)));w.addView(a,new LinearLayout.LayoutParams(dp(15),dp(15)));}w.addView(t(d.bft+" Bft "+d.dirName()+" · "+d.rainText()+" dagtotaal",13,ink,false));text.addView(w);spacer(text,5);text.addView(t(d.sunText()+" zon · vlagen "+Math.round(d.gust)+" km/u",11,ink,false));
   LinearLayout right=col();right.setGravity(Gravity.END);right.addView(t(d.temp(),20,ink,true));spacer(right,4);right.addView(t(d.grade==3?"✦ Topdag":Forecast.LABEL[d.grade],11,ink,true));card.addView(right,new LinearLayout.LayoutParams(-2,-2));
   if(!d.caution().isEmpty()){spacer(outer,8);TextView warning=t("⚠ "+d.caution(),12,ink,true);outer.addView(warning);}
-  if(d.ride!=null){
+  if(d.dryness!=null){
    spacer(outer,9);View sep=new View(this);sep.setBackgroundColor(d.grade==0?0xFF72818B:0x50708090);outer.addView(sep,new LinearLayout.LayoutParams(-1,dp(1)));spacer(outer,8);
-   LinearLayout rideRow=row();ImageView rideIcon=new ImageView(this);rideIcon.setImageBitmap(Art.bikeBitmap(dp(31),ink));rideIcon.setContentDescription("Beste fietstijd");rideRow.addView(rideIcon,new LinearLayout.LayoutParams(dp(31),dp(31)));
+   LinearLayout rideRow=row();ImageView rideIcon=new ImageView(this);rideIcon.setImageBitmap(Art.bikeBitmap(dp(31),ink));rideIcon.setContentDescription("Droge fietstijd");rideRow.addView(rideIcon,new LinearLayout.LayoutParams(dp(31),dp(31)));
    LinearLayout rideText=col();LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(0,-2,1);rlp.leftMargin=dp(8);rideRow.addView(rideText,rlp);
-   rideText.addView(t(d.ride.title(),15,ink,true));
-   String desc=d.ride.details();if(!desc.isEmpty()){spacer(rideText,3);rideText.addView(t(desc,11,ink,false));}
+   rideText.addView(t(d.dryness.title(),15,ink,true));
+   spacer(rideText,3);rideText.addView(t(d.dryness.count(),11,ink,false));
+   String alt=d.dryness.alternative();if(!alt.isEmpty()){spacer(rideText,3);rideText.addView(t(alt,11,ink,false));}
    if(!d.hours.isEmpty()){
-    spacer(rideText,6);LinearLayout strip=row();strip.setContentDescription((forecast.rules.rain?"Daglichturen: blauw betekent binnen jouw regengrens, grijs daarbuiten. ":"Daglichturen: blauw betekent droog, grijs neerslag. ")+d.ride.title());
-    for(RideWindow.Hour hour:d.hours){
-     // One meaning per colour throughout the entire daylight timeline.
-     int color=(forecast.rules.rain?forecast.rules.rainFits(hour):hour.dry)?(d.grade==0?0xFF66BEEB:0xFF216B99):0xFF718594;
-     View seg=new View(this);seg.setBackground(bg(color,2));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(7),1);sp.rightMargin=dp(2);strip.addView(seg,sp);
-    }
-    rideText.addView(strip,new LinearLayout.LayoutParams(-1,dp(7)));spacer(rideText,3);LinearLayout times=row();
+    spacer(rideText,7);
+    timeline(rideText,d);spacer(rideText,3);
+    LinearLayout times=row();
     times.addView(t(d.hours.get(0).start.format(RideWindow.CLOCK),10,ink,false),new LinearLayout.LayoutParams(0,-2,1));times.addView(t(d.hours.get(d.hours.size()-1).end.format(RideWindow.CLOCK),10,ink,false));rideText.addView(times);
+
    }
    outer.addView(rideRow,new LinearLayout.LayoutParams(-1,-2));
   }
   detailRows[i]=outer;content.addView(outer,new LinearLayout.LayoutParams(-1,-2));
+ }
+ void timeline(LinearLayout parent,Forecast.Day d){
+  LinearLayout line=row();line.setGravity(Gravity.CENTER_VERTICAL);
+  StringBuilder description=new StringBuilder("Blauw is droog, grijs is neerslag. ");
+  for(RideWindow.Hour hour:d.hours){
+   boolean past=hour.start.isBefore(d.rideNow);
+   int color=hour.dry?(d.grade==0?0xFF66BEEB:0xFF176D9D):0xFF718594;
+   View seg=new View(this);seg.setBackground(bg(color,2));if(past)seg.setAlpha(.38f);
+   LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(8),1);sp.rightMargin=dp(2);line.addView(seg,sp);
+   description.append(hour.start.format(RideWindow.CLOCK)).append(" ").append(hour.dry?"droog":"neerslag").append(past?", voorbij of aangebroken":"").append("; ");
+  }
+  line.setContentDescription(description.toString());parent.addView(line,new LinearLayout.LayoutParams(-1,-2));
  }
  void jump(int n){if(detailRows[n]==null)return;scroll.smoothScrollTo(0,detailRows[n].getTop()-dp(12));}
  void appSettings(){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
@@ -171,17 +188,16 @@ public class MainActivity extends Activity {
  }
  void showHelp(){
   LinearLayout panel=col();panel.setPadding(dp(20),dp(8),dp(20),dp(12));
-  helpSection(panel,"Daglicht","Temperatuur, neerslag, zonuren en windkracht worden berekend voor de uren bij daglicht. Het vlaggetje markeert de beste dag.");
-  panel.addView(t("Jouw dagkleuren",15,WHITE,true));spacer(panel,8);
-  WeatherRules rules=Prefs.rules(this);
-  helpGrade(panel,0,"Slecht","Meer dan de helft van de hele daglichturen is slecht volgens jouw normen.");
-  helpGrade(panel,1,"Matig","Wisselend weer, of voornamelijk matige uren.");
-  helpGrade(panel,2,"Goed","Meer dan de helft van de daglichturen past bij jouw goede fietsweer.");
-  helpGrade(panel,3,"Top",rules.sun?"Een goede dag met minimaal "+sunText(rules.sunHalf)+" zon tijdens de goede uren.":"Zon telt niet mee; er worden geen topdagen onderscheiden.");spacer(panel,7);
-  helpSection(panel,"Wind","De windrichting geeft aan waar de wind vandaan komt. De pijl wijst met de wind mee. De getoonde windkracht is de hoogste gewone verwachte windkracht; windvlagen staan apart.");
-  helpSection(panel,"Uurbalkjes",rules.rain?"Blauw: binnen jouw ingestelde regengrens ("+rainText(rules.rainGood)+"). Grijs: meer neerslag of een uitgesloten neerslagtype.":"Blauw: droog. Grijs: neerslag. Regen telt niet mee voor jouw beoordeling.");
-  helpSection(panel,"Beste fietstijd","De langste aaneengesloten periode met goed fietsweer bij daglicht. Jij bepaalt hoe lang je fietst. Verstreken uren tellen niet mee. Bij gemengd weer kan ook een matige of slechte dag een geschikte fietstijd hebben. IJzel, sneeuw, onweercodes en 8+ Bft worden uitgesloten. Waarschuwingen blijven zichtbaar, ook wanneer een weersfactor is uitgeschakeld. Controleer de verwachting voor vertrek.");
-  helpSection(panel,"Weergegevens","Open-Meteo levert de weersverwachtingen (CC BY 4.0). De app beoordeelt het fietsweer op basis van jouw instellingen.");
+  helpSection(panel,"Daglicht","Alle cijfers gelden voor hele daglichturen. De vlaggetjes markeren volledig droge dagen waarop nog droge uren over zijn. Meeste droge uren wordt bepaald door de resterende droge uren, daarna de langste droge periode en ten slotte zon.");
+  panel.addView(t("Dagkleuren",15,WHITE,true));spacer(panel,8);
+  helpGrade(panel,0,"Slecht","Minder dan een kwart van de daglichturen is droog.");
+  helpGrade(panel,1,"Matig","Een deel van de dag is droog.");
+  helpGrade(panel,2,"Goed","Alle hele daglichturen zijn droog.");
+  helpGrade(panel,3,"Top","Alle hele daglichturen zijn droog en er wordt zon verwacht.");spacer(panel,7);
+  helpSection(panel,"Wind en temperatuur","Windkracht en windrichting helpen bij het kiezen van je route. Temperatuur helpt bij je kledingkeuze. Deze cijfers filteren geen droge uren weg. De windpijl wijst met de wind mee. De windkracht is de hoogste gewone verwachte windkracht bij daglicht; windvlagen staan apart. Let op de waarschuwingen en controleer het weer voor vertrek.");
+  helpSection(panel,"Uurbalkjes","Blauw = droog, grijs = neerslag. Vervaagd = aangebroken of verstreken. Elke balk is één uur. De tekst toont het langste droge blok en het totaal aantal resterende droge uren. Je bepaalt zelf hoe lang je fietst.");
+  helpSection(panel,"Een beetje regen","Optioneel kun je een extra, langere periode met lichte regen zien. Dit verandert de dagkleur, vlaggetjes en droge uren niet. IJzel, sneeuw en onweercodes tellen nooit mee als droog of als lichte regen.");
+  helpSection(panel,"Weergegevens","Open-Meteo levert de weersverwachtingen (CC BY 4.0). Droge uren zijn leidend; zon is een bonus.");
   TextView source=t("Open-Meteo.com ↗",15,LIME,true);source.setPadding(0,dp(9),0,dp(9));source.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://open-meteo.com/")));}catch(ActivityNotFoundException e){Toast.makeText(this,"Open open-meteo.com in je browser.",Toast.LENGTH_SHORT).show();}});panel.addView(source);
   ScrollView s=new ScrollView(this);s.addView(panel);new AlertDialog.Builder(this).setTitle("Over Fietsweer").setView(s).setPositiveButton("Sluiten",null).show();
  }
@@ -211,9 +227,9 @@ public class MainActivity extends Activity {
   root.addView(rulesScroll,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout body=col();body.setPadding(dp(16),dp(12),dp(16),dp(12));rulesScroll.addView(body,new ScrollView.LayoutParams(-1,-2));
   LinearLayout heading=row();TextView back=t("‹",34,WHITE,true);back.setGravity(Gravity.CENTER);back.setContentDescription(first?"Later instellen":"Terug");back.setOnClickListener(v->finishRules(false));heading.addView(back,new LinearLayout.LayoutParams(dp(40),dp(48)));
-  LinearLayout words=col();words.addView(t("Jouw fietsweer",24,WHITE,true));spacer(words,4);words.addView(t("Wat telt voor jou?",15,Art.MUTED,false));heading.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout words=col();words.addView(t("Jouw fietsweer",24,WHITE,true));spacer(words,4);words.addView(t("Droog weer voorop",15,Art.MUTED,false));heading.addView(words,new LinearLayout.LayoutParams(0,-2,1));
   ImageView brand=new ImageView(this);brand.setImageResource(R.drawable.ic_brand);brand.setScaleType(ImageView.ScaleType.FIT_CENTER);heading.addView(brand,new LinearLayout.LayoutParams(dp(52),dp(52)));body.addView(heading);spacer(body,16);
-  if(guided){body.addView(t("Kies welke weersfactoren jij belangrijk vindt. Stel daarna je grenzen in. Je kunt alles later weer wijzigen.",14,Art.MUTED,false));spacer(body,14);}
+  if(guided){body.addView(t("Droge uren bepalen je fietskansen. Wil je ook een langere periode binnen je eigen regengrens zien? Dat kan hieronder.",14,Art.MUTED,false));spacer(body,14);}
   rulesPanel=col();body.addView(rulesPanel);
   draftNote=t(WeatherRules.NO_GOOD,13,WHITE,false);draftNote.setPadding(dp(12),dp(10),dp(12),dp(10));draftNote.setBackground(bg(0xFF415963,13));body.addView(draftNote);spacer(body,8);
   if(first){body.addView(t("Hierna vraagt Fietsweer toestemming om je locatie te gebruiken.",13,Art.MUTED,false));}
@@ -236,8 +252,8 @@ public class MainActivity extends Activity {
   LinearLayout card=col();card.setPadding(dp(8),dp(8),dp(8),dp(8));card.setBackground(bg(0xFF385361,15));rulesPanel.addView(card,new LinearLayout.LayoutParams(-1,-2));
   LinearLayout head=row();head.setPadding(dp(5),dp(2),dp(3),dp(2));
   ImageView iv=new ImageView(this);iv.setImageBitmap(Art.preferenceIcon(icon,dp(31)));iv.setContentDescription(label);head.addView(iv,new LinearLayout.LayoutParams(dp(31),dp(31)));
-  LinearLayout name=col();name.setPadding(dp(8),0,0,0);name.addView(t(label,19,WHITE,true));if(!enabled||sub!=null){spacer(name,3);name.addView(t(!enabled?"Telt niet mee":sub,12,Art.MUTED,false));}head.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-  Switch sw=new Switch(this);sw.setChecked(enabled);sw.setContentDescription(label+" meewegen");
+  LinearLayout name=col();name.setPadding(dp(8),0,0,0);name.addView(t(label,19,WHITE,true));if(!enabled||sub!=null){spacer(name,3);name.addView(t(!enabled?"Uit":sub,12,Art.MUTED,false));}head.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+  Switch sw=new Switch(this);sw.setChecked(enabled);sw.setContentDescription(label);
   sw.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{Art.TOP,0xFF8095A1}));head.addView(sw,new LinearLayout.LayoutParams(-2,dp(48)));card.addView(head);
   sw.setOnCheckedChangeListener((v,checked)->ruleUpdate(()->toggle.accept(checked)));
   if(enabled)spacer(card,7);spacer(rulesPanel,10);return card;
@@ -255,32 +271,10 @@ public class MainActivity extends Activity {
  }
  void renderRules(){
   WeatherRules r=draft;rulesPanel.removeAllViews();
-  LinearLayout wind=ruleCard("Wind",null,"wind",r.wind,b->r.wind=b);
-  if(r.wind){
-   rangeRow(wind,2,"Goed","0–"+r.windGood+" Bft",r.windGood>0,r.windGood<6,()->r.windGood--,()->{r.windGood++;r.windBad=Math.max(r.windBad,r.windGood+2);});
-   rangeRow(wind,1,"Matig",r.windGood+1<r.windBad?(r.windGood+1)+"–"+(r.windBad-1)+" Bft":"Geen",false,false,null,null);
-   rangeRow(wind,0,"Slecht",r.windBad+"–12 Bft",r.windBad>2,r.windBad<8,()->{r.windBad--;r.windGood=Math.min(r.windGood,r.windBad-2);},()->r.windBad++);
-  }
-  LinearLayout rain=ruleCard("Regen","Neerslag per uur","rain",r.rain,b->r.rain=b);
-  if(r.rain){
-   rangeRow(rain,2,"Goed","t/m "+rainText(r.rainGood),r.rainGood>0,r.rainGood<WeatherRules.MAX_RAIN-2,()->r.rainGood--,()->{r.rainGood++;r.rainBad=Math.max(r.rainBad,r.rainGood+2);});
-   rangeRow(rain,1,"Matig",r.rainGood+1<r.rainBad?String.format(Forecast.NL,"%.1f–%.1f mm/u",(r.rainGood+1)/10.0,(r.rainBad-1)/10.0):"Geen",false,false,null,null);
-   rangeRow(rain,0,"Slecht","vanaf "+rainText(r.rainBad),r.rainBad>2,r.rainBad<WeatherRules.MAX_RAIN,()->{r.rainBad--;r.rainGood=Math.min(r.rainGood,r.rainBad-2);},()->r.rainBad++);
-  }
-  LinearLayout sun=ruleCard("Zon",null,"sun",r.sun,b->r.sun=b);
-  if(r.sun)rangeRow(sun,3,"Topdag vanaf",sunText(r.sunHalf)+" zon",r.sunHalf>1,r.sunHalf<48,()->r.sunHalf--,()->r.sunHalf++);
-  LinearLayout temp=ruleCard("Temperatuur",null,"temp",r.temp,b->r.temp=b);
-  if(r.temp){
-   rangeRow(temp,2,"Goed vanaf",r.tempLow+" °C",r.tempLow>r.tempBadLow,r.tempLow<r.tempHigh,()->r.tempLow--,()->r.tempLow++);
-   rangeRow(temp,2,"Goed t/m",r.tempHigh+" °C",r.tempHigh>r.tempLow,r.tempHigh<r.tempBadHigh,()->r.tempHigh--,()->r.tempHigh++);
-   String cold=r.tempBadLow<r.tempLow?r.tempBadLow+"–"+(r.tempLow-1)+"°":"";
-   String warm=r.tempHigh<r.tempBadHigh?(r.tempHigh+1)+"–"+r.tempBadHigh+"°":"";
-   rangeRow(temp,1,"Matig",cold.isEmpty()&&warm.isEmpty()?"Geen":cold+(cold.isEmpty()||warm.isEmpty()?"":" / ")+warm,false,false,null,null);
-   rangeRow(temp,0,"Slecht onder",r.tempBadLow+" °C",r.tempBadLow>-40,r.tempBadLow<r.tempLow,()->r.tempBadLow--,()->r.tempBadLow++);
-   rangeRow(temp,0,"Slecht boven",r.tempBadHigh+" °C",r.tempBadHigh>r.tempHigh,r.tempBadHigh<60,()->r.tempBadHigh--,()->r.tempBadHigh++);
-  }
-  boolean any=false;if(forecast!=null){for(Forecast.Day d:forecast.days)if(r.evaluate(d.hours).grade>=2){any=true;break;}}
-  draftNote.setVisibility(forecast!=null&&!any?View.VISIBLE:View.GONE);
+  LinearLayout rain=ruleCard("Een beetje regen","Toon ook langere periodes binnen je regengrens","rain",r.allowDrizzle,b->r.allowDrizzle=b);
+  if(r.allowDrizzle)rangeRow(rain,2,"Maximaal",rainText(r.rainGood),r.rainGood>0,r.rainGood<WeatherRules.MAX_RAIN-2,()->r.rainGood--,()->{r.rainGood++;r.rainBad=Math.max(r.rainBad,r.rainGood+2);});
+  rulesPanel.addView(t("Blauw blijft droog, grijs blijft neerslag. Wind, temperatuur en zon blijven zichtbaar bij iedere dag.",14,Art.MUTED,false));
+  draftNote.setVisibility(View.GONE);
  }
  void pinWidget(){try{WeatherWidget.requestPin(this);}catch(Exception e){Toast.makeText(this,"Houd je startscherm ingedrukt, kies Widgets en zoek Fietsweer.",Toast.LENGTH_LONG).show();}}
 }

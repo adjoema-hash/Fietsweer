@@ -78,7 +78,7 @@ public class Art{
   float dateSize=Math.min(16,cw*.37f),dataSize=Math.min(16,cw*.34f);
   for(int i=0;i<7;i++){
    Forecast.Day d=f.days.get(i);float x=i*(cw+gap),cx=x+cw/2;int ink=ink(d.grade);
-   if(i==best)routeFlag(c,cx,13,Math.min((cw-2)/27f,.88f),GOLD);
+   if(d.dryness.flagged())routeFlag(c,cx,13,Math.min((cw-2)/27f,.88f),GOLD);
    c.save();Path clip=new Path();clip.addRoundRect(x+1,top,x+cw-1,top+tileH,9,9,Path.Direction.CW);c.clipPath(clip);
    Paint sky=p(Forecast.COLOR[d.grade]);sky.setShader(new LinearGradient(x,top,x,top+tileH,upper(d.grade),Forecast.COLOR[d.grade],Shader.TileMode.CLAMP));
    c.drawRect(x,top,x+cw,top+tileH,sky);
@@ -86,39 +86,40 @@ public class Art{
    icon(c,d.icon(),cx,top+split*.72f,Math.min(.66f,cw/58f),d.grade);
    if(d.grade==3)spark(c,x+cw-6,top+7,3.3f,GOLD);
    if(!d.caution().isEmpty())text(c,"!",x+6,top+11,10,ink,true,Paint.Align.CENTER);
-   float windY=top+split+(tileH-split)*.42f;
+   float windY=tileH>=85?top+tileH-31:top+split+(tileH-split)*.42f;
    if(d.bft>0)arrow(c,cx-cw*.17f,windY-dataSize*.26f,dataSize*.78f,d.dir,ink);
    text(c,""+d.bft,cx+cw*.12f,windY,dataSize,ink,true,Paint.Align.CENTER);
-   text(c,Math.round(d.max)+"°",cx,top+tileH-5,dataSize,ink,false,Paint.Align.CENTER);
+   text(c,Double.isFinite(d.max)?Math.round(d.max)+"°":"—",cx,top+tileH-(tileH>=85?17:5),dataSize,ink,false,Paint.Align.CENTER);
+   if(tileH>=85)text(c,d.dryness.dryRemaining+" u",cx,top+tileH-4,9.5f,ink,true,Paint.Align.CENTER);
    c.restore();
-   if(i==best||d.grade==3)outline(c,x+.7f,top,x+cw-0.7f-(x+.7f),tileH,9,i==best?2.2f:1.35f,d.grade==3?GOLD:WHITE);
+   if(d.dryness.flagged()||d.grade==3)outline(c,x+.7f,top,x+cw-0.7f-(x+.7f),tileH,9,d.dryness.flagged()?2.2f:1.35f,d.grade==3?GOLD:WHITE);
   }
-  float y=top+tileH+7,available=h-y; Forecast.Day d=f.days.get(best);
+  float y=top+tileH+7,available=h-y; Forecast.Day d=best>=0?f.days.get(best):null;
   if(available>=25){
    int rows=Math.min(7,Math.max(1,(int)((available+3)/50)));
    float rowH=Math.min(63,(available-(rows-1)*3)/rows);
-   int[] idx=new int[rows];idx[0]=best;int j=1;for(int i=0;i<7&&j<rows;i++)if(i!=best)idx[j++]=i;
+   int[] idx=new int[rows];int j=0;if(best>=0)idx[j++]=best;for(int i=0;i<7&&j<rows;i++)if(i!=best)idx[j++]=i;
    for(int k=0;k<rows;k++){
     d=f.days.get(idx[k]);float yy=y+k*(rowH+3);int ink=ink(d.grade);
     box(c,0,yy,w,rowH,10,Forecast.COLOR[d.grade]);float r=Math.min(15,rowH*.32f);
-    if(k==0||d.grade==3)outline(c,.8f,yy+.8f,w-1.6f,rowH-1.6f,10,1.4f,d.grade==3?GOLD:SKY);
+    if(d.dryness.flagged()||d.grade==3)outline(c,.8f,yy+.8f,w-1.6f,rowH-1.6f,10,1.4f,d.grade==3?GOLD:SKY);
     c.drawCircle(18,yy+rowH/2,r,p(upper(d.grade)));icon(c,d.icon(),18,yy+rowH/2,r/23,d.grade);
     float sz=Math.min(15,Math.max(10,rowH*.31f)),left=38;
-    String label=(k==0?"Beste · ":"")+d.displayName(idx[k]);text(c,label,left,yy+sz+(rowH<32?1:3),sz,ink,true,Paint.Align.LEFT);
+    String label=d.displayName(idx[k]);text(c,label,left,yy+sz+(rowH<32?1:3),sz,ink,true,Paint.Align.LEFT);
     float bottom=yy+rowH-4,small=Math.min(12,Math.max(9,rowH*.26f));
-    if(d.ride!=null){
+    if(d.dryness!=null){
      if(rowH>=46){float middle=bottom-small-3;
       if(d.bft>0)arrow(c,left+4,middle-small*.32f,small*.8f,d.dir,ink);
       text(c,d.bft+" Bft "+d.dirName()+" · "+d.rainText(),left+12,middle,small,ink,false,Paint.Align.LEFT);
      }
-     text(c,d.ride.compact(),left,bottom,small,ink,true,Paint.Align.LEFT);
+     text(c,d.dryness.compact(),left,bottom,small,ink,true,Paint.Align.LEFT);
     }else{
      if(d.bft>0)arrow(c,left+4,bottom-small*.32f,small*.8f,d.dir,ink);
      text(c,d.bft+" Bft "+d.dirName()+" · "+d.rainText(),left+12,bottom,small,ink,false,Paint.Align.LEFT);
     }
     text(c,d.temp(),w-8,yy+sz+(rowH<32?1:3),sz,ink,true,Paint.Align.RIGHT);
    }
-  }else if(available>=13&&d.ride!=null){text(c,d.ride.compact(),w/2f,h-2,10.5f,WHITE,true,Paint.Align.CENTER);}
+  }else if(available>=13&&d!=null&&d.dryness!=null){text(c,d.dryness.compact(),w/2f,h-2,10.5f,WHITE,true,Paint.Align.CENTER);}
   return b;
  }
 }
